@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MTS Miner | Martins Super Tech</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root { --gold: #d4af37; --bg: #000; }
+        body { background: var(--bg); color: var(--gold); font-family: sans-serif; text-align: center; padding: 20px; }
+        .card { border: 2px solid var(--gold); padding: 20px; border-radius: 20px; background: #111; margin-bottom: 20px; box-shadow: 0 0 15px #d4af3733; }
+        .btn { background: var(--gold); color: #000; padding: 15px; border: none; border-radius: 10px; width: 100%; font-weight: bold; cursor: pointer; }
+        #popup { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 100; justify-content: center; align-items: center; flex-direction: column; }
+        .timer { width: 100px; height: 100px; border: 5px solid var(--gold); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 2em; margin: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>MARTINS COIN (MTS)</h1>
+        <p>ID: <span id="myAddr" style="color:#fff">...</span></p>
+        <h2 style="font-size: 3em;">$<span id="bal">0.00</span></h2>
+    </div>
+
+    <div class="card">
+        <h3>⛏️ MINING STATION</h3>
+        <button class="btn" onclick="mine()">START MINING (20s)</button>
+    </div>
+
+    <div id="popup">
+        <h2 style="color:var(--gold)">🎬 AD WATCHING...</h2>
+        <div class="timer" id="seconds">20</div>
+        <p>Wait for your 50 MTS reward</p>
+    </div>
+
+    <script>
+        // PASTE YOUR SUPABASE INFO HERE
+        const SB_URL = "PASTE_YOUR_PROJECT_URL_HERE"; 
+        const SB_KEY = "PASTE_YOUR_ANON_KEY_HERE";
+        const sb = supabase.createClient(SB_URL, SB_KEY);
+
+        let addr = localStorage.getItem('mts_id') || "MTS_" + Math.random().toString(36).substr(2, 8).toUpperCase();
+        localStorage.setItem('mts_id', addr);
+        document.getElementById('myAddr').innerText = addr;
+
+        async function sync() {
+            let { data } = await sb.from('wallets').select('balance').eq('address', addr).single();
+            if (wallet) document.getElementById('bal').innerText = data.balance;
+            else await sb.from('wallets').insert({ address: addr, balance: 0 });
+        }
+
+        function mine() {
+            document.getElementById('popup').style.display = 'flex';
+            let time = 20;
+            let timer = setInterval(async () => {
+                time--;
+                document.getElementById('seconds').innerText = time;
+                if(time <= 0) {
+                    clearInterval(timer);
+                    const { data } = await sb.from('wallets').select('balance').eq('address', addr).single();
+                    await sb.from('wallets').update({ balance: (data?.balance || 0) + 50 }).eq('address', addr);
+                    document.getElementById('popup').style.display = 'none';
+                    alert("🚀 SUCCESS! 50 MTS MINED");
+                    location.reload();
+                }
+            }, 1000);
+        }
+        sync();
+    </script>
+</body>
+</html>
